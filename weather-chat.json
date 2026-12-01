@@ -1,0 +1,377 @@
+{
+  "name": "weather_chat",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://geocoding-api.open-meteo.com/v1/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "name",
+              "value": "={{ $json.chatInput.trim() }}"
+            },
+            {
+              "name": "count",
+              "value": "1"
+            },
+            {
+              "name": "language",
+              "value": "en"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "id": "183d9a11-c517-4d6e-9791-74ac0ecfd76f",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c6b65620-254c-4393-a867-2a32d05d1ae0",
+              "name": "lat",
+              "value": "={{ $json.results[0].latitude }}",
+              "type": "number"
+            },
+            {
+              "id": "7c5a1fab-c6f0-4ae1-bc6a-4102d46aa6ce",
+              "name": "long",
+              "value": "={{ $json.results[0].longitude }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        660,
+        -100
+      ],
+      "id": "5c23c969-e7e4-455b-9014-911d929062ba",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "latitude",
+              "value": "={{ $json.lat }}"
+            },
+            {
+              "name": "longitude",
+              "value": "={{ $json.long }}"
+            },
+            {
+              "name": "current",
+              "value": "temperature_2m,relative_humidity_2m,weather_code"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        -100
+      ],
+      "id": "abca891e-78a3-4179-aca8-49c56aeb0a09",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a9834500-77a0-4b99-add1-2341aa242b9a",
+      "name": "When chat message received",
+      "webhookId": "769268ab-125b-4d81-b8c8-0daa8aeef581"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "562be9e8-de33-4503-914d-87c03f75d336",
+              "leftValue": "={{ $json.current.temperature_2m }}",
+              "rightValue": 32,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1100,
+        -100
+      ],
+      "id": "937c7485-636a-4d76-9c04-aa33248a667f",
+      "name": "LT 32 "
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e0ae868c-6c5c-4185-bf8a-9b5cc16c27a4",
+              "leftValue": "={{ $json.current.temperature_2m }}",
+              "rightValue": "={{ 22 }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1320,
+        -200
+      ],
+      "id": "42ea3960-2088-4972-9319-c583bcd323d0",
+      "name": "LT 22"
+    },
+    {
+      "parameters": {
+        "message": "=Hot in {{ $('When chat message received').item.json.chatInput }}: {{ $json.current.temperature_2m }} °C. Humidity: {{ $json.current.relative_humidity_2m }}%.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1320,
+        80
+      ],
+      "id": "45cb1d70-2a21-44ed-b2fe-76742e4a25f3",
+      "name": "Chat Hot ",
+      "webhookId": "79e65422-871d-4d86-b341-e7ec1a439c25"
+    },
+    {
+      "parameters": {
+        "message": "=Chilly in {{ $('When chat message received').item.json.chatInput }}: {{ $json.current.temperature_2m }} °C. Humidity: {{ $json.current.relative_humidity_2m }}%.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        -300
+      ],
+      "id": "a85ea954-96e0-422b-a5b7-9d26bba1f029",
+      "name": "Chat Chilly ",
+      "webhookId": "d5d3d3dc-ffdd-4aa2-81e0-3e6b6a583ae7"
+    },
+    {
+      "parameters": {
+        "message": "=Nice weather in {{ $('When chat message received').item.json.chatInput }}: {{ $json.current.temperature_2m }} °C. Humidity: {{ $json.current.relative_humidity_2m }}%.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        -100
+      ],
+      "id": "49ead376-fdd1-4b31-ae0e-833996b1faf9",
+      "name": "Chat Nice ",
+      "webhookId": "4f4b14e7-f34c-4a65-ae86-03424534641e"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3c6ac208-d4ae-41b5-b5a2-b91a55264518",
+              "leftValue": "={{ ($json.results || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        0
+      ],
+      "id": "f06949c0-7497-4404-bd52-118e9fb3a930",
+      "name": "City found?"
+    },
+    {
+      "parameters": {
+        "message": "City not found. Please enter a city name, for example Bangkok or Singapore.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        660,
+        160
+      ],
+      "id": "2471cb1b-6b7e-4e31-a25e-d07b9d94f3fc",
+      "name": "City not found",
+      "webhookId": "45a8c987-9cac-400d-92f6-47457f2c2839"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "City found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "City found?": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "City not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "LT 32 ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LT 32 ": {
+      "main": [
+        [
+          {
+            "node": "LT 22",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chat Hot ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LT 22": {
+      "main": [
+        [
+          {
+            "node": "Chat Chilly ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chat Nice ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}
